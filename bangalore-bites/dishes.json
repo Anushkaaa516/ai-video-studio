@@ -1,0 +1,58 @@
+[
+  {
+    "name": "Benne dose", "emoji": "🥞", "colors": ["#ff9f1c", "#e71d36"],
+    "hook": "Benne dose. Butter dosa. Bangalore's most dangerous breakfast.",
+    "what": "A crisp rice dosa, roasted with a thick spoon of white butter on top.",
+    "where": "Try it at Central Tiffin Room in Malleshwaram, a Bangalore classic.",
+    "how": "Eat it hot, with coconut chutney. Do not wait. Butter melts fast."
+  },
+  {
+    "name": "Filter coffee", "emoji": "☕", "colors": ["#8a5a3c", "#2b1d14"],
+    "hook": "Filter coffee. Small steel tumbler, big opinions.",
+    "what": "Strong decoction, hot milk and sugar, served in a steel tumbler with a wide steel saucer.",
+    "where": "Almost every old Bangalore tiffin room makes it. Start your morning at one near you.",
+    "how": "Pour it between the tumbler and the saucer to cool it. Then sip. That is the whole ritual."
+  },
+  {
+    "name": "Rava idli", "emoji": "🍘", "colors": ["#ffd166", "#ef476f"],
+    "hook": "Rava idli. Born in Bangalore, if you ask MTR.",
+    "what": "A soft idli made with semolina, cashew and curd. No overnight fermenting needed.",
+    "where": "Mavalli Tiffin Rooms on Lalbagh Road says it created the dish.",
+    "how": "Eat it with coconut chutney and sambar. It is lighter than it looks."
+  },
+  {
+    "name": "Bisi bele bath", "emoji": "🍲", "colors": ["#e76f51", "#6a040f"],
+    "hook": "Bisi bele bath. Hot lentil rice. The name says it all.",
+    "what": "Rice, toor dal, vegetables and a spice powder, cooked together until thick.",
+    "where": "Found in tiffin rooms, wedding feasts and home kitchens across Karnataka.",
+    "how": "Top it with ghee and crunchy boondi. Eat it while it is steaming."
+  },
+  {
+    "name": "Ragi mudde", "emoji": "🍙", "colors": ["#8d6a9f", "#2d1e3a"],
+    "hook": "Ragi mudde. The ball you swallow, not chew.",
+    "what": "A soft ball of finger millet flour, cooked and rolled by hand.",
+    "where": "An everyday meal in rural Karnataka, now on many Bangalore menus.",
+    "how": "Dip it in saaru or a spicy curry. Break a piece, scoop, swallow."
+  },
+  {
+    "name": "Set dosa", "emoji": "🥞", "colors": ["#06d6a0", "#118ab2"],
+    "hook": "Set dosa. Three soft pancakes, one plate.",
+    "what": "Small, thick, spongy dosas, made with a little poha in the batter.",
+    "where": "Order it at any darshini in Bangalore. Quick, cheap and filling.",
+    "how": "Eat it with saagu, a mild vegetable curry, and coconut chutney."
+  },
+  {
+    "name": "Donne biryani", "emoji": "🍛", "colors": ["#fb8500", "#023047"],
+    "hook": "Donne biryani. Served in a bowl made of leaves.",
+    "what": "A peppery, green masala biryani from the city's military hotels.",
+    "where": "Look for the donne, the leaf bowl, on your plate. That is how you know.",
+    "how": "Eat it with raita and raw onion. The leaf adds a little smell."
+  },
+  {
+    "name": "Chow chow bath", "emoji": "🍽️", "colors": ["#f72585", "#3a0ca3"],
+    "hook": "Chow chow bath. Why choose? Take both.",
+    "what": "One half is sweet kesari bath. The other half is spicy khara bath.",
+    "where": "A standard order at Bangalore tiffin rooms, any hour of the morning.",
+    "how": "Mix a bit of each in one bite. Sweet, spicy, soft. That is the idea."
+  }
+]

@@ -1,0 +1,13 @@
+# secrets
+.env
+*.env
+
+# generated files and uploaded photos (large, and private to each user)
+episodes/
+media/
+*.log
+.tmp.wav
+node_modules/
+
+# editor / assistant settings
+.claude/

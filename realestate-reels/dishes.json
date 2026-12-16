@@ -1,0 +1,58 @@
+[
+  {
+    "name": "Check RERA first", "emoji": "🏢", "colors": ["#0f4c81", "#0b132b"],
+    "hook": "Buying a flat in Bangalore? Check RERA first.",
+    "what": "Most new projects must be registered with K-RERA, the state real estate regulator.",
+    "where": "No registration means you have little legal cover if the builder is late.",
+    "how": "Search the project name on the K-RERA website before you pay any booking amount."
+  },
+  {
+    "name": "A khata or B khata", "emoji": "📄", "colors": ["#2a9d8f", "#264653"],
+    "hook": "A khata or B khata? It can change your home loan.",
+    "what": "A khata means the property is fully approved in the city records. B khata means it is not.",
+    "where": "Many banks are slow to lend on B khata, and selling later can be harder.",
+    "how": "Ask for the khata certificate and the khata extract before you sign anything."
+  },
+  {
+    "name": "Ask for the EC", "emoji": "🔍", "colors": ["#7b2cbf", "#240046"],
+    "hook": "Is the property really clean? Ask for the EC.",
+    "what": "An encumbrance certificate shows loans or legal claims on the property.",
+    "where": "You get it from the sub registrar office.",
+    "how": "Ask for one that covers many years, and read every single entry."
+  },
+  {
+    "name": "Ask for the OC", "emoji": "🔑", "colors": ["#e76f51", "#6a040f"],
+    "hook": "Moving into a new flat? Ask for the OC.",
+    "what": "The occupancy certificate says the building is finished as per the approved plan.",
+    "where": "Without it, water and power connections can get stuck.",
+    "how": "Do not accept the keys until you have seen the OC."
+  },
+  {
+    "name": "Carpet vs super built-up", "emoji": "📐", "colors": ["#fb8500", "#023047"],
+    "hook": "Carpet area or super built-up? Know the difference.",
+    "what": "Carpet area is the floor you can walk on. Super built-up adds walls and shared spaces.",
+    "where": "Two flats at the same price can give you very different usable space.",
+    "how": "Always compare the price per square foot on carpet area."
+  },
+  {
+    "name": "Visit in the rain", "emoji": "🌧️", "colors": ["#118ab2", "#073b4c"],
+    "hook": "Before you buy, visit the flat in the rain.",
+    "what": "Heavy rain shows leaks, waterlogging and weak drainage.",
+    "where": "Some Bangalore streets and basements flood every monsoon.",
+    "how": "Visit again around nine at night to check noise, parking and traffic."
+  },
+  {
+    "name": "Read the lock-in clause", "emoji": "📝", "colors": ["#f72585", "#3a0ca3"],
+    "hook": "Renting in Bangalore? Read the lock-in clause.",
+    "what": "A lock-in period is the time you cannot leave without paying.",
+    "where": "Leave early and you may lose part of your deposit.",
+    "how": "Check the deposit refund date and the notice period before you sign."
+  },
+  {
+    "name": "Budget for extra costs", "emoji": "💰", "colors": ["#06d6a0", "#1b4332"],
+    "hook": "Budget for more than the price tag.",
+    "what": "Stamp duty and registration fees are paid on top of the sale price.",
+    "where": "In Karnataka, these can add several lakh rupees to a flat.",
+    "how": "Ask your agent for the full cost sheet before you commit."
+  }
+]

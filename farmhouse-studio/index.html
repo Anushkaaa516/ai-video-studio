@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farmhouse Studio · make booking videos</title>
+<style>
+  :root { --ink:#1b2a1f; --paper:#f6f1e6; --green:#2d6a4f; --sun:#e9a23b; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--paper); color: var(--ink); }
+  header { padding: 18px 28px; border-bottom: 3px solid var(--ink); display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
+  header h1 { font-size: 26px; } header h1 span { color: var(--green); }
+  #badges span { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: #0001; margin-right: 6px; }
+  #badges .on { background: #2d6a4f; color: #fff; }
+  main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 28px; padding: 24px 28px; max-width: 1200px; margin: auto; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } }
+  canvas { width: 100%; aspect-ratio: 9/16; border-radius: 22px; border: 3px solid var(--ink); background: #222; display: block; }
+  section.box { background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+  h2 { font-size: 18px; margin-bottom: 12px; } h2 b { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; background: var(--green); color: #fff; margin-right: 8px; font-size: 15px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 3px; }
+  input, select, textarea { width: 100%; font: inherit; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 8px; background: #fffdf8; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { font: inherit; font-weight: 700; padding: 10px 18px; border: 3px solid var(--ink); background: var(--sun); border-radius: 999px; cursor: pointer; margin-top: 12px; }
+  button:disabled { opacity: .5; cursor: wait; }
+  button.go { background: var(--green); color: #fff; }
+  button.small { padding: 5px 12px; font-size: 13px; margin: 0 6px 0 0; }
+  #msg { margin-top: 10px; font-size: 14px; min-height: 20px; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .thumbs img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; border: 2px solid var(--ink); }
+  .ep { border-top: 2px dashed #0003; padding: 12px 0; }
+  .ep small { opacity: .7; display: block; margin: 2px 0 6px; }
+  .note { font-size: 13px; opacity: .75; margin-top: 8px; line-height: 1.5; }
+  .ok { color: #1b7a45; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Farmhouse <span>Studio</span></h1>
+  <div id="badges"></div>
+</header>
+<main>
+  <div>
+    <canvas id="c" width="540" height="960"></canvas>
+    <button id="rec" class="go" disabled>Record the video</button>
+    <div id="msg">Fill in your farmhouse, then click Generate.</div>
+  </div>
+  <div>
+    <section class="box">
+      <h2><b>1</b>Your farmhouse</h2>
+      <label>Choose farmhouse</label>
+      <select id="pick"></select>
+      <button class="small" id="newp">+ Add another farmhouse</button>
+      <label>Name</label><input id="name">
+      <div class="row"><div><label>Location</label><input id="location" placeholder="near Bangalore"></div><div><label>Price per night</label><input id="price" placeholder="e.g. Rs 12,000"></div></div>
+      <div class="row"><div><label>Guests (up to)</label><input id="capacity" placeholder="e.g. 20"></div><div><label>Phone for bookings</label><input id="phone"></div></div>
+      <label>Booking link (optional)</label><input id="link" placeholder="https://">
+      <label>What guests get (separate with commas)</label><textarea id="amenities" rows="2"></textarea>
+      <label>Photos of your farmhouse (real photos make the best videos)</label>
+      <input type="file" id="photos" accept="image/*" multiple>
+      <div class="thumbs" id="thumbs"></div>
+      <button id="save">Save details</button>
+      <p class="note">Only what you type here is used in the video. Nothing is invented, so leave price blank if you do not want to show it.</p>
+    </section>
+    <section class="box">
+      <h2><b>2</b>Make a video</h2>
+      <label>What kind of video?</label>
+      <select id="angle"><option value="weekend">Weekend getaway</option><option value="amenities">What you get</option><option value="group">Family and group stays</option></select>
+      <div class="row"><div><label>Voice (used when AI voice is off)</label><select id="voice"><option value="Zira">Woman (Zira)</option><option value="David">Man (David)</option></select></div>
+      <div><label>Speed</label><select id="rate"><option value="-1">Slower</option><option value="0" selected>Normal</option><option value="1">Faster</option></select></div></div>
+      <button id="gen" class="go">Generate script and voice</button>
+      <p class="note">Then click <b>Record the video</b> under the phone and wait about 30 seconds with this tab open and in front.</p>
+    </section>
+    <section class="box">
+      <h2><b>3</b>Your videos and upload</h2>
+      <div id="eps"><p class="note">Nothing yet.</p></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height;
+let props = [], cur = null, ep = null, audio = null, playing = false, status = {};
+const say = (t, ok) => { $('msg').innerHTML = ok ? `<span class="ok">${t}</span>` : t; };
+
+// ---------- property form ----------
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'farm';
+function fillForm() {
+  const p = cur; $('name').value = p.name || ''; $('location').value = p.location || ''; $('price').value = p.pricePerNight || '';
+  $('capacity').value = p.capacity || ''; $('phone').value = p.phone || ''; $('link').value = p.bookingLink || '';
+  $('amenities').value = (p.amenities || []).join(', ');
+  $('thumbs').innerHTML = (p.photos || []).map(f => `<img src="/media/${p.id}/${encodeURIComponent(f)}">`).join('');
+}
+function readForm() {
+  Object.assign(cur, { name: $('name').value.trim(), location: $('location').value.trim(), pricePerNight: $('price').value.trim(), capacity: $('capacity').value.trim(),
+    phone: $('phone').value.trim(), bookingLink: $('link').value.trim(), amenities: $('amenities').value.split(',').map(s => s.trim()).filter(Boolean) });
+}
+async function saveProps() { readForm(); await fetch('/api/properties', { method: 'POST', body: JSON.stringify(props) }); renderPick(); }
+function renderPick() { $('pick').innerHTML = props.map(p => `<option value="${p.id}" ${p === cur ? 'selected' : ''}>${p.name || p.id}</option>`).join(''); }
+$('pick').onchange = () => { readForm(); cur = props.find(p => p.id === $('pick').value); fillForm(); };
+$('newp').onclick = async () => { readForm(); const id = 'farm-' + Date.now().toString(36); cur = { id, name: 'New Farmhouse', amenities: [], photos: [] }; props.push(cur); renderPick(); fillForm(); };
+$('save').onclick = async () => { await saveProps(); say('Saved.', true); };
+$('photos').onchange = async e => {
+  say('Uploading photos…');
+  for (const f of e.target.files) {
+    const name = Date.now() + '-' + f.name.replace(/[^\w.\-]/g, '_');
+    const r = await fetch(`/api/photo/${cur.id}/${encodeURIComponent(name)}`, { method: 'POST', body: f });
+    if (r.ok) (cur.photos = cur.photos || []).push((await r.json()).name);
+  }
+  await saveProps(); fillForm(); say('Photos saved.', true);
+};
+
+// ---------- drawing (visuals + captions) ----------
+function sceneAt(t) { for (let i = ep.lines.length - 1; i >= 0; i--) if (t >= ep.lines[i].start - 0.2) return i; return 0; }
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function fit(s, x, y, max, size, wt = 900) { ctx.textAlign = 'center'; let f = size; ctx.font = `${wt} ${f}px "Segoe UI"`; while (ctx.measureText(s).width > max && f > 18) { f -= 2; ctx.font = `${wt} ${f}px "Segoe UI"`; } ctx.fillText(s, x, y); }
+function draw(t) {
+  const i = sceneAt(t), L = ep.lines[i], [c1, c2] = ep.colors;
+  const g = ctx.createLinearGradient(0, 0, W * Math.abs(Math.sin(i + 1)), H);
+  g.addColorStop(0, i % 2 ? c1 : c2); g.addColorStop(1, i % 2 ? c2 : c1); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const im = L.imgEl, hasImg = im && im.complete && im.naturalWidth;
+  if (hasImg) {
+    const z = 1.04 + 0.012 * Math.max(0, t - L.start), s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * z, iw = im.naturalWidth * s, ih = im.naturalHeight * s;
+    ctx.drawImage(im, (W - iw) / 2, (H - ih) / 2, iw, ih);
+    const sh = ctx.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(0,0,0,.5)'); sh.addColorStop(.3, 'rgba(0,0,0,0)'); sh.addColorStop(.55, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.7)');
+    ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(24, 24, W - 48, 8); ctx.fillStyle = '#fff'; ctx.fillRect(24, 24, (W - 48) * Math.min(1, t / ep.duration), 8);
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 12; ctx.fillStyle = '#fff'; fit(ep.title.toUpperCase(), W / 2, 100, W - 60, 46); ctx.restore();
+  ctx.font = 'bold 22px "Segoe UI"'; const tw = ctx.measureText(L.tag).width + 34;
+  ctx.fillStyle = '#fff'; rr(W / 2 - tw / 2, 130, tw, 40, 20); ctx.fill(); ctx.fillStyle = '#1b2a1f'; ctx.textAlign = 'center'; ctx.fillText(L.tag, W / 2, 158);
+  if (!hasImg) { ctx.font = '200px "Segoe UI Emoji"'; ctx.textBaseline = 'middle'; ctx.fillText('🏡', W / 2, 470 + Math.sin(t * 2) * 10); ctx.textBaseline = 'alphabetic'; }
+  // captions
+  const words = L.words; let cw = words.findIndex(w => t >= w.start && t < w.end); if (cw < 0) cw = t >= L.end ? words.length - 1 : 0;
+  const gs = Math.floor(cw / 3) * 3, chunk = words.slice(gs, gs + 3);
+  let fs = 64; ctx.font = `900 ${fs}px "Segoe UI"`; let total = chunk.reduce((s, w) => s + ctx.measureText(w.w + ' ').width, 0);
+  if (total > W - 60) { fs = Math.floor(64 * (W - 60) / total); ctx.font = `900 ${fs}px "Segoe UI"`; total = chunk.reduce((s, w) => s + ctx.measureText(w.w + ' ').width, 0); }
+  let x = W / 2 - total / 2; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+  chunk.forEach((w, k) => { ctx.lineWidth = 12; ctx.strokeStyle = '#111'; ctx.strokeText(w.w, x, 770); ctx.fillStyle = gs + k === cw ? '#ffe14d' : '#fff'; ctx.fillText(w.w, x, 770); x += ctx.measureText(w.w + ' ').width; });
+  if (i === ep.lines.length - 1) { // booking card
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; rr(40, 810, W - 80, 110, 22); ctx.fill(); ctx.fillStyle = '#ffe14d';
+    fit(ep.phone ? 'Call ' + ep.phone : (ep.link || 'Message us to book'), W / 2, 880, W - 110, 46);
+  }
+  if (ep.aiVisuals) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '16px "Segoe UI"'; ctx.textAlign = 'right'; ctx.fillText('AI-generated visuals', W - 24, H - 18); }
+}
+
+// ---------- play / record ----------
+function load(e) {
+  ep = e; e.lines.forEach(l => { if (l.imgUrl && !l.imgEl) { l.imgEl = new Image(); l.imgEl.onload = () => { if (!playing && ep === e) draw(0.01); }; l.imgEl.src = l.imgUrl; } });
+  draw(0.01); $('rec').disabled = false; $('rec').textContent = 'Record the video';
+}
+$('rec').onclick = () => {
+  if (playing || !ep) return;
+  const ac = new AudioContext(); audio = new Audio(`/episodes/${ep.id}/${ep.audio}`);
+  const src = ac.createMediaElementSource(audio), dest = ac.createMediaStreamDestination(); src.connect(dest); src.connect(ac.destination);
+  const stream = cv.captureStream(30); dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  const mime = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+  const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm', chunks = [];
+  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5e6 });
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  const thisEp = ep;
+  rec.onstop = async () => {
+    say('Saving…'); const r = await fetch(`/save/${thisEp.id}?ext=${ext}`, { method: 'POST', body: new Blob(chunks, { type: mime }) });
+    say(r.ok ? 'Video saved. Scroll down to upload or download it.' : 'Save failed.', r.ok); document.title = r.ok ? 'SAVED ' + thisEp.id : 'SAVE FAILED'; loadEps(); $('rec').disabled = false;
+  };
+  rec.start(250); playing = true; $('rec').disabled = true; say('Recording… keep this tab open and in front.');
+  audio.play().then(() => (function loop() {
+    if (!playing) return; draw(audio.currentTime);
+    if (audio.ended || audio.currentTime >= ep.duration - 0.05) { draw(ep.duration); playing = false; setTimeout(() => rec.stop(), 300); return; }
+    requestAnimationFrame(loop);
+  })()).catch(e => { playing = false; $('rec').disabled = false; say('Could not play: ' + e.message); });
+};
+
+// ---------- generate + list ----------
+$('gen').onclick = async () => {
+  await saveProps(); $('gen').disabled = true; say('Writing the script and recording the voice… this takes up to a minute.');
+  try {
+    const r = await fetch('/api/generate', { method: 'POST', body: JSON.stringify({ propertyId: cur.id, angle: $('angle').value, voice: $('voice').value, rate: $('rate').value }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    load(j); say('Ready. (' + j.notes.join('; ') + ') Click "Record the video".', true); loadEps();
+  } catch (e) { say('Problem: ' + e.message); }
+  $('gen').disabled = false;
+};
+async function loadEps() {
+  const list = await (await fetch('/api/episodes')).json();
+  $('eps').innerHTML = list.length ? '' : '<p class="note">Nothing yet.</p>';
+  list.forEach(e => {
+    const d = document.createElement('div'); d.className = 'ep';
+    d.innerHTML = `<b>${e.title}</b> · ${e.angle}<small>${e.created ? new Date(e.created).toLocaleString() : ''} · ${Math.round(e.duration)}s · ${e.video ? 'recorded' : 'not recorded yet'}${e.youtube ? ' · <a href="' + e.youtube + '" target="_blank">on YouTube</a>' : ''}${e.instagram ? ' · <a href="' + e.instagram + '" target="_blank">on Instagram</a>' : ''}</small>`;
+    const add = (label, fn) => { const b = document.createElement('button'); b.className = 'small'; b.textContent = label; b.onclick = fn; d.appendChild(b); };
+    add('Open', () => load(e));
+    if (e.video) {
+      add('Download video', () => { const a = document.createElement('a'); a.href = `/episodes/${e.id}/${e.video}`; a.download = e.id + '.' + e.video.split('.').pop(); a.click(); });
+      add('Copy caption', async () => { await navigator.clipboard.writeText(e.caption); say('Caption copied. Paste it when you post on Instagram.', true); });
+      add('Post to Instagram', async () => {
+        if (!confirm('Post this video to your Instagram account now? It goes live straight away.')) return;
+        say('Posting to Instagram… this can take a minute or two.');
+        const r = await fetch('/api/publish/' + e.id, { method: 'POST', body: JSON.stringify({ platform: 'instagram' }) }); const j = await r.json();
+        say(r.ok ? 'Posted: ' + j.link : j.error, r.ok); loadEps();
+      });
+      add('Upload to YouTube', async () => {
+        say('Uploading to YouTube (saved as private so you can check it first)…');
+        const r = await fetch('/api/publish/' + e.id, { method: 'POST', body: JSON.stringify({ privacy: 'private' }) }); const j = await r.json();
+        say(r.ok ? 'Uploaded: ' + j.link : j.error, r.ok); loadEps();
+      });
+    }
+    $('eps').appendChild(d);
+  });
+}
+(async () => {
+  status = await (await fetch('/api/status')).json();
+  $('badges').innerHTML = `<span class="${status.gemini ? 'on' : ''}">AI voice and images: ${status.gemini ? 'on' : 'off (Windows voice)'}</span><span class="${status.instagram ? 'on' : ''}">Instagram: ${status.instagram ? 'connected' : 'not connected'}</span><span class="${status.youtube ? 'on' : ''}">YouTube: ${status.youtube ? 'connected' : 'not connected'}</span>`;
+  props = await (await fetch('/api/properties')).json(); cur = props[0]; renderPick(); fillForm(); loadEps();
+})();
+</script>
+</body>
+</html>

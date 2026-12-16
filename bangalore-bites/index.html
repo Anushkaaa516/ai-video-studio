@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bangalore Bites · food in 30 seconds</title>
+<style>
+  :root { --ink:#16130f; --paper:#fff8ee; --chilli:#e63946; --turmeric:#ffb703; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--paper); color: var(--ink); }
+  header { padding: 22px 28px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; border-bottom: 3px solid var(--ink); }
+  header h1 { font-size: 30px; letter-spacing: -.5px; }
+  header h1 span { color: var(--chilli); }
+  header p { opacity: .7; }
+  main { display: flex; gap: 32px; padding: 28px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .phone { width: min(360px, 92vw); }
+  canvas { width: 100%; aspect-ratio: 9/16; border-radius: 22px; border: 3px solid var(--ink); background: #222; display: block; }
+  .controls { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; font-weight: 700; padding: 10px 18px; border: 3px solid var(--ink); background: var(--turmeric); border-radius: 999px; cursor: pointer; }
+  button:hover { background: #ffc933; }
+  button.big { background: var(--chilli); color: #fff; font-size: 20px; padding: 14px 26px; }
+  #status { font-size: 14px; opacity: .8; }
+  .feed { flex: 1; min-width: 280px; max-width: 520px; }
+  .feed h2 { margin-bottom: 14px; }
+  .card { border: 3px solid var(--ink); border-radius: 16px; padding: 14px; margin-bottom: 14px; background: #fff; display: flex; gap: 14px; align-items: center; }
+  .card .em { font-size: 44px; }
+  .card h3 { font-size: 18px; }
+  .card small { opacity: .65; }
+  .card .act { margin-left: auto; }
+  .card video { width: 120px; border-radius: 10px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #2a9d8f; color: #fff; }
+  .badge.draft { background: #999; }
+  .how { margin-top: 18px; font-size: 14px; line-height: 1.6; opacity: .8; }
+  code { background: #0001; padding: 2px 6px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bangalore <span>Bites</span></h1>
+  <p>Bangalore food in 30 seconds. A new video every day, made by the page itself.</p>
+</header>
+<main>
+  <section class="phone">
+    <canvas id="c" width="540" height="960"></canvas>
+    <div class="controls">
+      <button id="go" class="big">Make the video</button>
+      <span id="status">Pick an episode on the right.</span>
+    </div>
+  </section>
+  <section class="feed">
+    <h2>Posted</h2>
+    <div id="feed"></div>
+    <p class="how">Make a new one: run <code>node make.js</code> or <code>node make.js "Set dosa"</code> in this folder.
+    The command writes the script, records the voice, then this page draws the visuals and captions and saves the video.</p>
+  </section>
+</main>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const goBtn = document.getElementById('go'), statusEl = document.getElementById('status'), feed = document.getElementById('feed');
+let ep = null, audio = null, playing = false, recording = false, t0 = 0;
+
+// ---------- 4. VISUALS ----------
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = c => Math.max(0, Math.min(255, c + amt));
+  return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+function scene(t) {
+  for (let i = ep.lines.length - 1; i >= 0; i--) if (t >= ep.lines[i].start - 0.2) return i;
+  return 0;
+}
+function draw(t) {
+  const i = scene(t), L = ep.lines[i], [c1, c2] = ep.colors;
+  const g = ctx.createLinearGradient(0, 0, W * Math.sin(i), H);
+  g.addColorStop(0, i % 2 ? c1 : c2); g.addColorStop(1, i % 2 ? c2 : c1);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // drifting blobs
+  for (let k = 0; k < 7; k++) {
+    const x = (W * ((k * 0.37 + t * 0.03 * (k % 3 + 1)) % 1.2)) - 40, y = H * (0.12 + ((k * 0.23 + Math.sin(t * 0.5 + k) * 0.04) % 0.8));
+    ctx.fillStyle = `rgba(255,255,255,${0.05 + (k % 3) * 0.03})`;
+    ctx.beginPath(); ctx.arc(x, y, 50 + k * 14, 0, 7); ctx.fill();
+  }
+  // progress bar
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(24, 24, W - 48, 8);
+  ctx.fillStyle = '#fff'; ctx.fillRect(24, 24, (W - 48) * Math.min(1, t / ep.duration), 8);
+  // handle
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 26px "Segoe UI"'; ctx.textAlign = 'left';
+  ctx.fillText('@bangalore.bites', 28, 70);
+  // scene tag pill
+  ctx.font = 'bold 24px "Segoe UI"';
+  const tw = ctx.measureText(L.tag).width + 36;
+  ctx.fillStyle = '#fff'; roundRect(W / 2 - tw / 2, 130, tw, 44, 22); ctx.fill();
+  ctx.fillStyle = '#16130f'; ctx.textAlign = 'center'; ctx.fillText(L.tag, W / 2, 161);
+  // dish name
+  ctx.fillStyle = '#fff'; ctx.font = '900 54px "Segoe UI"';
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 12;
+  fitText(ep.dish.toUpperCase(), W / 2, 250, W - 60, 54);
+  ctx.restore();
+  // big emoji, bouncing with the scene
+  const lp = Math.max(0, t - L.start), pop = 1 + 0.18 * Math.exp(-lp * 5) * Math.cos(lp * 14);
+  const size = (i === 0 ? 330 : 260) * pop;
+  ctx.save(); ctx.translate(W / 2, 480 + Math.sin(t * 2.4) * 10); ctx.rotate(Math.sin(t * 1.6 + i) * 0.07);
+  ctx.font = `${size}px "Segoe UI Emoji","Apple Color Emoji",sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+  ctx.fillText(ep.emoji, 0, 0); ctx.restore(); ctx.textBaseline = 'alphabetic';
+  // steam puffs for hot food
+  for (let k = 0; k < 4; k++) {
+    const p = ((t * 0.5 + k * 0.25) % 1);
+    ctx.fillStyle = `rgba(255,255,255,${0.35 * (1 - p)})`;
+    ctx.beginPath(); ctx.arc(W / 2 - 60 + k * 40 + Math.sin(t * 3 + k) * 8, 360 - p * 110, 14 + p * 16, 0, 7); ctx.fill();
+  }
+  // ---------- 5. CAPTIONS ----------
+  const words = L.words; let cur = words.findIndex(w => t >= w.start && t < w.end);
+  if (cur < 0) cur = t >= L.end ? words.length - 1 : 0;
+  const gs = Math.floor(cur / 3) * 3, chunk = words.slice(gs, gs + 3);
+  ctx.font = '900 64px "Segoe UI"';
+  let total = chunk.reduce((s, w) => s + ctx.measureText(w.w + ' ').width, 0), fs = 64;
+  if (total > W - 60) { fs = Math.floor(64 * (W - 60) / total); ctx.font = `900 ${fs}px "Segoe UI"`; total = chunk.reduce((s, w) => s + ctx.measureText(w.w + ' ').width, 0); }
+  let x = W / 2 - total / 2; ctx.textAlign = 'left'; ctx.lineJoin = 'round';
+  chunk.forEach((w, k) => {
+    ctx.lineWidth = 12; ctx.strokeStyle = '#16130f'; ctx.strokeText(w.w, x, 790);
+    ctx.fillStyle = gs + k === cur ? '#ffe14d' : '#fff'; ctx.fillText(w.w, x, 790);
+    x += ctx.measureText(w.w + ' ').width;
+  });
+  if (t > ep.duration - 2.5) { // end card
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 860, W, 100);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = 'bold 30px "Segoe UI"'; ctx.fillText('Follow @bangalore.bites', W / 2, 920);
+  }
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function fitText(s, x, y, max, size) { ctx.textAlign = 'center'; let f = size; ctx.font = `900 ${f}px "Segoe UI"`; while (ctx.measureText(s).width > max && f > 20) { f -= 2; ctx.font = `900 ${f}px "Segoe UI"`; } ctx.fillText(s, x, y); }
+
+function idle(e) {
+  ep = e; draw(0.01);
+}
+
+// ---------- play / record ----------
+let ac, mediaDest;
+function play(record) {
+  if (playing) return;
+  audio = new Audio('/episodes/' + ep.id + '/' + ep.audio);
+  let rec, chunks = [];
+  if (record) {
+    ac = ac || new AudioContext();
+    const src = ac.createMediaElementSource(audio); mediaDest = ac.createMediaStreamDestination();
+    src.connect(mediaDest); src.connect(ac.destination);
+    const stream = cv.captureStream(30); mediaDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+    const mime = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
+    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4e6 });
+    rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+    rec.onstop = async () => {
+      const blob = new Blob(chunks, { type: 'video/webm' });
+      statusEl.textContent = 'Saving…';
+      const r = await fetch('/save/' + ep.id, { method: 'POST', body: blob }).catch(() => {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ep.id + '.webm'; a.click();
+        return { ok: false };
+      });
+      statusEl.textContent = r.ok ? 'Posted ✓ ' + (blob.size / 1e6).toFixed(1) + ' MB' : 'Save failed';
+      document.title = r.ok ? 'POSTED ' + ep.id : 'SAVE FAILED';
+      loadFeed();
+    };
+    rec.start(250);
+  }
+  playing = true; goBtn.disabled = true;
+  audio.play().then(() => {
+    statusEl.textContent = record ? 'Recording… ' : 'Playing…';
+    (function loop() {
+      if (!playing) return;
+      draw(audio.currentTime);
+      if (audio.ended || audio.currentTime >= ep.duration - 0.05) {
+        draw(ep.duration); playing = false; goBtn.disabled = false;
+        setTimeout(() => rec ? rec.stop() : (statusEl.textContent = 'Done.'), 300); return;
+      }
+      requestAnimationFrame(loop);
+    })();
+  }).catch(err => { playing = false; goBtn.disabled = false; statusEl.textContent = 'Could not play: ' + err.message; });
+}
+
+goBtn.onclick = () => ep && play(!ep.video);
+
+// ---------- 6. POSTED (the feed) ----------
+async function loadFeed() {
+  const list = await (await fetch('/api/episodes')).json();
+  feed.innerHTML = '';
+  list.forEach(e => {
+    const d = document.createElement('div'); d.className = 'card';
+    d.innerHTML = `<div class="em">${e.emoji}</div><div><h3>${e.dish}</h3><small>${e.id.slice(0, 10)} · ${Math.round(e.duration)}s</small><br>
+      <span class="badge ${e.video ? '' : 'draft'}">${e.video ? 'Posted' : 'Not recorded yet'}</span></div>
+      <div class="act">${e.video ? `<video src="/episodes/${e.id}/${e.video}" controls preload="metadata"></video>` : '<button>Open</button>'}</div>`;
+    const b = d.querySelector('button'); if (b) b.onclick = () => select(e);
+    feed.appendChild(d);
+  });
+  return list;
+}
+function select(e) {
+  ep = e; draw(0.01);
+  goBtn.textContent = e.video ? 'Preview' : 'Make the video';
+  statusEl.textContent = e.dish + (e.video ? ' (already posted)' : ' is ready.');
+}
+(async () => {
+  const list = await loadFeed();
+  const want = new URLSearchParams(location.search).get('make');
+  const e = list.find(x => x.id === want) || list.find(x => x.video) || list[0];
+  if (e) select(e); else statusEl.textContent = 'No episodes yet. Run node make.js';
+})();
+</script>
+</body>
+</html>

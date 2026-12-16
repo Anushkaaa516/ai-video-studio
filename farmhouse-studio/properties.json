@@ -1,0 +1,17 @@
+[
+  {
+    "id": "my-farmhouse",
+    "name": "My Farmhouse",
+    "location": "near Bangalore",
+    "pricePerNight": "",
+    "capacity": "",
+    "amenities": [
+      "swimming pool",
+      "bonfire",
+      "home cooked meals"
+    ],
+    "phone": "",
+    "bookingLink": "",
+    "photos": []
+  }
+]
